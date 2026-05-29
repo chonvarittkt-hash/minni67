@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nakhon Pathom - 7-11 Location Intelligence</title>
+    <style>
+        body, html { margin: 0; padding: 0; font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #0b0c10; color: #fff; overflow: hidden; height: 100vh; width: 100vw; }
+        
+        #landing-page {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100vh;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: radial-gradient(circle at center, #1f2833 0%, #0b0c10 100%);
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .welcome-box {
+            max-width: 800px;
+            animation: fadeIn 1.2s ease-out;
+        }
+
+        .welcome-box h1 {
+            font-size: 3.5rem; margin: 0 0 10px 0; font-weight: 700; letter-spacing: 2px;
+            background: linear-gradient(45deg, #49bef1, #3596ff);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .welcome-box h3 {
+            font-size: 1.5rem; margin: 0 0 25px 0; color: #c5a1ff; font-weight: 400; letter-spacing: 1px;
+        }
+
+        .welcome-box p {
+            font-size: 1.05rem; color: #b2bec3; max-width: 630px; margin: 0 auto 40px auto; line-height: 1.6;
+        }
+
+        .enter-btn {
+            background: transparent;
+            color: #49bef1;
+            border: 2px solid #49bef1;
+            padding: 16px 45px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 0 15px rgba(73, 191, 241, 0.2);
+            letter-spacing: 1px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .enter-btn:hover {
+            color: #111;
+            background: #49bef1;
+            box-shadow: 0 0 35px rgba(73, 191, 241, 0.6);
+            transform: scale(1.05);
+        }
+
+        .bg-glow {
+            position: absolute; width: 300px; height: 300px;
+            background: rgba(53, 150, 255, 0.08);
+            filter: blur(80px); border-radius: 50%;
+            top: 20%; left: 15%; animation: float 6s ease-in-out infinite;
+        }
+        .bg-glow-2 {
+            position: absolute; width: 400px; height: 400px;
+            background: rgba(197, 161, 255, 0.05);
+            filter: blur(100px); border-radius: 50%;
+            bottom: 15%; right: 10%; animation: float 8s ease-in-out infinite alternate;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-15px); } 100% { transform: translateY(0px); } }
+    </style>
+</head>
+<body>
+
+    <div id="landing-page">
+        <div class="bg-glow"></div>
+        <div class="bg-glow-2"></div>
+        
+        <div class="welcome-box">
+            <h1>NAKHON PATHOM</h1>
+            <h3>7-11 Location Intelligence Platform</h3>
+            <p>
+                ระบบวิเคราะห์ศักยภาพทำเลและโครงข่ายการเข้าถึงร้านสะดวกซื้อในพื้นที่จังหวัดนครปฐม 
+                ประมวลผลผ่านแบบจำลองเชิงพื้นที่สองตัวแปร (Bivariate Geographic Model) 
+                ร่วมกับขอบเขตโครงข่ายการคมนาคมขนส่งสายหลัก
+            </p>
+            <a href="index.html" class="enter-btn">เปิดระบบแผนที่สารสนเทศ 📊</a>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nakhon Pathom - 7-11 Location Intelligence (Dark Edition)</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #111; }
+        #map { height: 100vh; width: 100%; }
+        
+        .map-title {
+            position: absolute;
+            top: 15px;
+            left: 50px;
+            z-index: 1000;
+            background: rgba(30, 30, 30, 0.90);
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            max-width: 380px;
+            border-left: 5px solid #3596ff;
+            color: #fff;
+        }
+        .map-title h2 { margin: 0 0 5px 0; font-size: 18px; color: #ffffff; }
+
+        .legend {
+            background: rgba(30, 30, 30, 0.90);
+            padding: 15px;
+            line-height: 22px;
+            color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            font-size: 12px;
+            min-width: 250px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .legend h4 { margin: 0 0 8px 0; font-size: 13px; color: #ffffff; border-bottom: 1px solid #636e72; padding-bottom: 5px; }
+        .legend i { width: 18px; height: 18px; float: left; margin-right: 10px; opacity: 1; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2); }
+        .legend-section { margin-top: 12px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.1); }
+        
+        .leaflet-control-layers {
+            background: rgba(30, 30, 30, 0.90) !important;
+            color: #ffffff !important;
+            border: none !important;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5) !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="map-title">
+        <h2>แผนที่แสดงความสามารถในการเข้าถึง 7-11</h2>
+    </div>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        var map = L.map('map').setView([13.8140, 100.0382], 10);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap contributors & CARTO'
+        }).addTo(map);
+
+        // จัดระเบียบ Layer Pane (ขอบเขตขาว bound แอบอยู่ล่างสุด)
+        map.createPane('provinceBorderPane');
+        map.getPane('provinceBorderPane').style.zIndex = 350; 
+
+        map.createPane('bivariatePane');
+        map.getPane('bivariatePane').style.zIndex = 400; 
+
+        map.createPane('roadPane');
+        map.getPane('roadPane').style.zIndex = 500;
+
+        map.createPane('sevenPane');
+        map.getPane('sevenPane').style.zIndex = 600;
+
+        var bivariateGroup = L.layerGroup().addTo(map);
+        var roadBufferGroup = L.layerGroup().addTo(map);
+        var shopBufferGroup = L.layerGroup().addTo(map);
+
+        // 1. ดึงไฟล์ bound.geojson มาวาดเป็นเส้นขอบหลังบ้านหนาๆ สีขาวล่างสุด
+        fetch('bound.geojson')
+            .then(res => res.json())
+            .then(data => {
+                L.geoJSON(data, {
+                    pane: 'provinceBorderPane',
+                    style: {
+                        fillColor: 'transparent',
+                        fillOpacity: 0,
+                        color: '#ffffff',         
+                        weight: 6.0,              /* หนาแลบออกมานอกตัวกริต */
+                        opacity: 1.0,
+                        pointerEvents: 'none'
+                    }
+                }).addTo(map);
+            }).catch(err => console.error('ไม่สามารถโหลดไฟล์ bound.geojson ได้:', err));
+
+        // 2. โหลดเลเยอร์กริตสี (.geojson ตัวเล็ก)
+        fetch('bivariate_map.geojson')
+            .then(res => res.json())
+            .then(data => {
+                var layer = L.geoJSON(data, {
+                    pane: 'bivariatePane',
+                    style: function(feature) {
+                        var colorHex = feature.properties.hex_color;
+                        if (!colorHex || colorHex === null) {
+                            colorHex = '#2c3e50'; 
+                        }
+                        return {
+                            fillColor: colorHex,
+                            fillOpacity: 0.9,
+                            color: '#2d3436',   /* เส้นในสีเทาดำจางๆ ไม่รก */
+                            weight: 0.3,         
+                            opacity: 0.4
+                        };
+                    },
+                    onEachFeature: function(feature, layer) {
+                        var popupContent = "<div style='font-family:Arial; font-size:13px; color:#333;'>" +
+                            "<b>รหัสพื้นที่ ID:</b> " + (feature.properties.id || 'ไม่มีข้อมูล') + "<br>" +
+                            "<b>Matrix Code:</b> " + (feature.properties.Matrix_Code || 'ไม่มีข้อมูล') + "<br>" +
+                            "<b>ผลวิเคราะห์ทำเล:</b> <span style='color:" + (feature.properties.hex_color || '#7f8c8d') + "; font-weight:bold;'>" + (feature.properties.ผลวิเคราะห์ทำเล || 'ไม่มีข้อมูล') + "</span>" +
+                            "</div>";
+                        layer.bindPopup(popupContent);
+                    }
+                }).addTo(bivariateGroup);
+
+                var bounds = layer.getBounds();
+                if (bounds.isValid()) {
+                    map.fitBounds(bounds);
+                }
+            }).catch(err => console.error('ไม่สามารถโหลดไฟล์ bivariate_map.geojson ได้:', err));
+
+        // 3. โหลดเลเยอร์ถนน (.geojson ตัวเล็ก)
+        fetch('road_buffer.geojson')
+            .then(res => res.json())
+            .then(data => {
+                L.geoJSON(data, {
+                    pane: 'roadPane',
+                    style: {
+                        color: '#ffffff',
+                        weight: 0.5,
+                        fillColor: '#49bef1',
+                        fillOpacity: 0.6
+                    },
+                    onEachFeature: function(feature, layer) {
+                        layer.bindPopup("<div style='color:#333;'><b>ข้อมูล:</b> ระยะ buffer จากถนนสายหลัก (รัศมี 100 เมตร)</div>");
+                    }
+                }).addTo(roadBufferGroup);
+            }).catch(err => console.error('ไม่สามารถโหลดไฟล์ road_buffer.geojson ได้:', err));
+
+        // 4. โหลดเลเยอร์ 7-11 (.geojson ตัวเล็ก)
+        fetch('seven_buffer.geojson')
+            .then(res => res.json())
+            .then(data => {
+                L.geoJSON(data, {
+                    pane: 'sevenPane',
+                    style: {
+                        color: '#3596ff',
+                        weight: 1.0,
+                        fillColor: '#3596ff',
+                        fillOpacity: 0.4
+                    },
+                    onEachFeature: function(feature, layer) {
+                        layer.bindPopup("<div style='color:#333;'><b>ข้อมูล:</b> ระยะ buffer จากร้านสะดวกซื้อ (รัศมี 500 เมตร)</div>");
+                    }
+                }).addTo(shopBufferGroup);
+            }).catch(err => console.error('ไม่สามารถโหลดไฟล์ seven_buffer.geojson ได้:', err));
+
+        var overlayLayers = {
+            "🏪 ระยะ buffer จากร้านสะดวกซื้อ": shopBufferGroup,
+            "🛣️ ระยะ buffer จากถนนสายหลัก": roadBufferGroup,
+            "<span style='color: #a8a5ff; font-weight:bold;'>📊 Bivariate Map</span>": bivariateGroup
+        };
+        L.control.layers(null, overlayLayers, {collapsed: false}).addTo(map);
+
+        var legend = L.control({position: 'bottomright'});
+        legend.onAdd = function (map) {
+            var div = L.DomUtil.create('div', 'legend');
+            div.innerHTML += '<h4>📊 ผลวิเคราะห์ทำเล (Bivariate Map)</h4>';
+            div.innerHTML += '<i style="background: #e8e8e8; border: 1px solid #555;"></i> Low Pop - Low 7-11<br>';
+            div.innerHTML += '<i style="background: #f2b3cf"></i> Low Pop - Med 7-11<br>';
+            div.innerHTML += '<i style="background: #e0529c"></i> Low Pop - High 7-11<br>';
+            div.innerHTML += '<i style="background: #d1b3f2"></i> Med Pop - Low 7-11<br>';
+            div.innerHTML += '<i style="background: #baa1cc"></i> Med Pop - Med 7-11<br>';
+            div.innerHTML += '<i style="background: #b54fa3"></i> Med Pop - High 7-11<br>';
+            div.innerHTML += '<i style="background: #9b52e0"></i> High Pop - Low 7-11<br>';
+            div.innerHTML += '<i style="background: #8c4fa8"></i> High Pop - Med 7-11<br>';
+            div.innerHTML += '<i style="background: #541c66"></i> High Pop - High 7-11<br>';
+            div.innerHTML += '<i style="background: #2c3e50"></i> No Data / Unknown<br>';
+            div.innerHTML += '<div class="legend-section"><h4>📍 ขอบเขตการวิเคราะห์โครงข่าย</h4></div>';
+            div.innerHTML += '<span style="display:inline-block; width:18px; height:10px; background:#3596ff; opacity:0.5; border: 1px solid #3596ff; border-radius:2px; margin-right:10px;"></span> ระยะ buffer จากร้านสะดวกซื้อ (รัศมี 500 เมตร)<br>';
+            div.innerHTML += '<span style="display:inline-block; width:18px; height:10px; background:#49bef1; opacity:0.7; border: 1px solid #ffffff; border-radius:2px; margin-right:10px;"></span> ระยะ buffer จากถนนสายหลัก (รัศมี 100 เมตร)<br>';
+            div.innerHTML += '<div class="legend-section"><h4>🗺️ แผนที่ฐาน (Context)</h4></div>';
+            div.innerHTML += '<span style="display:inline-block; width:12px; height:12px; background:#111111; border: 1px solid #333; border-radius:50%; margin-right:14px; vertical-align:middle;"></span> อาคาร / ตัวเมือง (Dark Matter)<br>';
+            div.innerHTML += '<span style="display:inline-block; width:20px; height:6px; background:#ffffff; margin-right:8px; vertical-align:middle;"></span> เส้นขอบเขตจังหวัดนครปฐม [bound.geojson] (สีขาวล่างสุด)';
+            return div;
+        };
+        legend.addTo(map);
+    </script>
+</body>
+</html>
